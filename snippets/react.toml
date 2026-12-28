@@ -1,0 +1,32 @@
+[comp]
+about = "component, named like the file"
+text = '''
+export function ${1:$TM_FILENAME_BASE}($2) {
+    return (
+        <div>
+            $0
+        </div>
+    )
+}'''
+
+[state]
+about = "useState"
+text = "const [${1:value}, set${2:Value}] = useState($3)$0"
+
+[effect]
+about = "useEffect"
+text = '''
+useEffect(() => {
+    $0
+}, [$1])'''
+
+[memo]
+about = "useMemo"
+text = "const ${1:value} = useMemo(() => $2, [$3])$0"
+
+[map]
+about = "a list of elements"
+text = '''
+{${1:items}.map(${2:item} => (
+    <${3:li} key={$2.id}>$0</$3>
+))}'''

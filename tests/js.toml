@@ -1,0 +1,129 @@
+[[test]]
+name = "ESLint"
+open = "a.js"
+keys = " ak"
+files = { "a.js" = "let ä = b\n", "package.json" = "{}", "node_modules/.bin/eslint" = "" }
+[[test.runs]]
+command = "node_modules/.bin/eslint --format json ."
+code = 1
+out = '[{"filePath":"a.js","messages":[{"ruleId":"no-undef","severity":2,"message":"b is not defined","line":1,"column":9,"endLine":1,"endColumn":10},{"ruleId":"x","severity":1,"message":"y","line":1,"column":1}]}]'
+[test.expect]
+message = "1 error and 1 warning. Space d lists them"
+problems = ["a.js:1: b is not defined (no-undef)", "a.js:1: y (x)"]
+
+[[test]]
+name = "Biome, where it is set up"
+open = "a.ts"
+keys = " ak"
+files = { "a.ts" = "let a\n", "biome.json" = "{}", "node_modules/.bin/eslint" = "", "node_modules/.bin/biome" = "" }
+[[test.runs]]
+command = "node_modules/.bin/biome lint --reporter=github --max-diagnostics=500"
+code = 1
+out = "::error title=lint/style/useConst,file=a.ts,line=1,endLine=1,col=1,endColumn=4::This let is never%0Aassigned"
+[test.expect]
+problems = ["a.ts:1: This let is never"]
+
+[[test]]
+name = "a linter that did not get as far as the code"
+open = "a.js"
+keys = " ak"
+files = { "a.js" = "a\n", "node_modules/.bin/eslint" = "" }
+[[test.runs]]
+command = "node_modules/.bin/eslint --format json ."
+code = 2
+err = "Oops, no config"
+[test.expect]
+message = "ESLint did not work"
+output = "Oops, no config"
+
+[[test]]
+name = "without a linter"
+open = "a.js"
+keys = " ak"
+files = { "a.js" = "a\n", "package.json" = "{}" }
+[test.expect]
+message = "There is no ESLint, Biome or Oxlint in this project"
+
+[[test]]
+name = "fixes the file"
+open = "src/a.js"
+keys = " ax"
+files = { "src/a.js" = "a\n", "node_modules/.bin/eslint" = "" }
+[[test.runs]]
+command = "node_modules/.bin/eslint --fix src/a.js"
+[test.expect]
+message = "ESLint has nothing more to fix"
+
+[[test]]
+name = "types of the package this file is in"
+open = "web/src/a.ts"
+keys = " ay"
+files = { "web/src/a.ts" = "a\n", "web/tsconfig.json" = "{}", "package-lock.json" = "", "node_modules/.bin/tsc" = "" }
+[[test.runs]]
+command = "node_modules/.bin/tsc --noEmit --pretty false -p web/tsconfig.json"
+code = 2
+out = "web/src/a.ts(1,1): error TS2304: Cannot find name 'a'.\n  Did you mean b?\n"
+[test.expect]
+message = "1 error. Space d lists them"
+problems = ["web/src/a.ts:1: Cannot find name 'a'. (TS2304)"]
+
+[[test]]
+name = "types of a project in parts, with Vue"
+open = "a.ts"
+keys = " ay"
+files = { "a.ts" = "a\n", "tsconfig.json" = "{ \"references\": [] }", "node_modules/.bin/tsc" = "", "node_modules/.bin/vue-tsc" = "" }
+[[test.runs]]
+command = "node_modules/.bin/vue-tsc -b tsconfig.json --noEmit --pretty false"
+[test.expect]
+message = "No problems"
+
+[[test]]
+name = "scripts of the nearest package, with the project's own tool"
+open = "web/a.js"
+keys = " ac"
+files = { "web/a.js" = "a\n", "web/package.json" = "{\"scripts\":{\"dev\":\"vite\",\"build\":\"vite build\"}}", "pnpm-lock.yaml" = "" }
+[test.expect]
+list = ["run build", "run dev", "install", "add -D", "add"]
+
+[[test]]
+name = "runs one"
+open = "web/a.js"
+keys = " acbuild<Enter> --mode 'a b'<Enter>"
+files = { "web/a.js" = "a\n", "web/package.json" = "{\"scripts\":{\"dev\":\"vite\",\"build\":\"vite build\"}}", "pnpm-lock.yaml" = "" }
+[[test.runs]]
+command = "pnpm --dir web run build --mode a b"
+[test.expect]
+message = "pnpm run build --mode 'a b' is done"
+
+[[test]]
+name = "from the code to its tests"
+open = "src/cart.ts"
+keys = " aj"
+files = { "src/cart.ts" = "a\n", "src/shop/cart.test.ts" = "b\n", "src/__tests__/cart.test.ts" = "c\n", "src/my-cart.test.ts" = "d\n" }
+[test.expect]
+file = "src/__tests__/cart.test.ts"
+
+[[test]]
+name = "and back"
+open = "tests/cart.spec.ts"
+keys = " aj"
+files = { "src/Cart.vue" = "a\n", "src/cart.ts" = "a\n", "src/cart.css" = "", "tests/cart.spec.ts" = "b\n" }
+[test.expect]
+file = "src/cart.ts"
+
+[[test]]
+name = "a file without tests gets some"
+open = "src/cart.ts"
+keys = " aj"
+files = { "src/cart.ts" = "a\n", "node_modules/.bin/vitest" = "" }
+[test.expect]
+file = "src/cart.test.ts"
+text = "import { describe, expect, it } from 'vitest'\nimport {  } from './cart'\n\ndescribe('cart', () => {\n  it('', () => {\n  })\n})\n"
+
+[[test]]
+name = "tags in JSX close themselves, types do not"
+open = "a.tsx"
+keys = "iconst a: Ref<lt>string> = <lt>p onClick={() => 1}>x"
+files = { "a.tsx" = "" }
+[test.expect]
+text = "const a: Ref<string> = <p onClick={() => 1}>x</p>\n"
